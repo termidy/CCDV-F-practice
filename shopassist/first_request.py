@@ -4,7 +4,7 @@ from anthropic import Anthropic
 load_dotenv()
 client = Anthropic()
 
-MODEL = "claude-sonnet-5-5"
+MODEL = "claude-sonnet-5-6"
 
 response = client.messages.create(
     model=MODEL,

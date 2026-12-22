@@ -59,7 +59,7 @@ In course order. Each lab mirrors a script in [`shopassist/`](../shopassist/).
 
 ## The simulator follows the current API
 
-The labs use `claude-sonnet-5-5` and `output_config={"effort": "low"}`, as the lectures do.
+The labs use `claude-sonnet-5-6` and `output_config={"effort": "low"}`, as the lectures do.
 Like the real API, the simulator rejects `temperature`, `top_p`, `top_k`, an assistant
 prefill and a forced `tool_choice` on current Opus, Sonnet and Fable models; enforces the
 tool protocol (every `tool_use` needs its `tool_result`); checks image blocks; caches

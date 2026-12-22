@@ -5,7 +5,7 @@ from anthropic import Anthropic
 load_dotenv()
 client = Anthropic()
 
-MODEL = "claude-sonnet-5-5"
+MODEL = "claude-sonnet-5-6"
 
 with open("label.png", "rb") as f:
     image_data = base64.standard_b64encode(f.read()).decode()

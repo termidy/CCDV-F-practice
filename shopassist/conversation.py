@@ -4,7 +4,7 @@ from anthropic import Anthropic
 load_dotenv()
 client = Anthropic()
 
-MODEL = "claude-sonnet-5-5"
+MODEL = "claude-sonnet-5-6"
 SYSTEM = (
     "You are ShopAssist, an online store's support assistant. "
     "Returns are accepted within 30 days of delivery. "
@@ -20,9 +20,12 @@ def ask(messages):
         system=SYSTEM,
         messages=messages,
     )
+    if response.stop_reason != "end_turn":
+        raise RuntimeError("Reply not finished: " + response.stop_reason)
+    reply = ""
     for block in response.content:
         if block.type == "text":
-            reply = block.text
+            reply += block.text
     print(reply)
     print("input tokens:", response.usage.input_tokens)
     return reply

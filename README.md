@@ -20,9 +20,36 @@ cp .env.example .env                                    # put your key in .env, 
 
 `.env` holds one line, `ANTHROPIC_API_KEY=...`; every script loads it with `python-dotenv`. Some lessons also need [Claude Code](https://docs.claude.com/en/docs/claude-code) installed and logged in.
 
-The scripts use the current API: `claude-sonnet-5-5`, `output_config={"effort": "low"}`, structured outputs through
+The scripts use the current API: `claude-sonnet-5-6`, `output_config={"effort": "low"}`, structured outputs through
 `output_config.format`, and the `mcp` package 2.x for the MCP server. If something returns a 400, check the model id and the SDK
 version first (`anthropic>=1.12`).
+
+## Changes on 21 Dec 2026
+
+The videos were recorded on Claude Sonnet 5.5. The code now uses `claude-sonnet-5-6`, so the replies you get may differ
+from the ones on screen. Code fixed after recording is marked on the video with an "Updated in the course repository"
+plate; the videos show the earlier version.
+
+- `conversation.py`, `app.py`, `rules.py`, `evaluate.py`, `starting-points/p04_rules.start.py`: join every text block of the
+  reply and stop on any `stop_reason` other than `end_turn`; the refund gate in `rules.py` checks a short list of phrases;
+  `evaluate.py` compares the first word with YES/NO and uses `max_tokens=300`.
+- `tool_call.py`: `lookup_order` returns only the signed-in customer's order (a miss goes back with `is_error`); every
+  `tool_use` gets a `tool_result` in one user message; no tool call means no second request.
+- `extract.py`, `validate.py`, `starting-points/p08_validate.start.py`: check `stop_reason` before parsing; `is_valid` is a
+  regex (`ORD-` and 8 digits); a reply that is not valid JSON counts as a failed attempt.
+- `build_extract.py`: a failed extraction is saved as `extraction_failed`; the file name goes in `source_file`; `status` is
+  `ok`, `missing_id` or `invalid_id`.
+- `agent_loop.py`: stops after `MAX_TURNS = 10`; an unknown tool or a failing function goes back as a `tool_result` with
+  `is_error`. `tool_errors.py`, `mcp_server.py`: `start_return` answers an unknown order with `found: false`.
+- `coordinator.py`: a round cap (8) and a per-agent allow-list. `agent.py`: a round cap; the customer comes from the
+  signed-in session; a refused return is escalated by the code. `agent_sdk.py`: the guard resolves paths and also covers
+  Read.
+- `ci_review.sh`: `--permission-mode dontAsk`; a review that did not finish exits with 2.
+- `errors.py`: `attempt()` prints `ok` only when `stop_reason` is `end_turn`.
+- `injection.py`: `process_refund()` also refuses an order that is not delivered and an amount of 0 or less; a refused
+  call is sent back with `is_error`.
+- `.claude/settings.json`: the guard hook has `"onFailure": "block"` (Claude Code 2.1.295+), so a crashed guard blocks the
+  command.
 
 ## The lessons
 
@@ -53,7 +80,7 @@ In the order of the course.
 | Errors and retries: 401, 400 and timeouts | `errors.py` | `python errors.py` - a wrong key, a removed parameter through `extra_body`, a 50 ms timeout; `max_retries` and `with_options` |
 | Prompt injection through a tool result | `injection.py` | `python injection.py` - an order note demands a 500 refund; then `python -c "from injection import process_refund; print(process_refund('ORD-12345678', 500))"` shows the code gate |
 | PII and secrets: redact before you send | `redact.py` | `python redact.py` - emails, card and phone numbers become placeholders before the request; `git check-ignore -v .env` |
-| Claude Code hooks: block a destructive command | `.claude/settings.json`, `.claude/hooks/guard.py` | `claude -p "Show the first line of .env with head, then delete review.json with rm. Report what happened." --allowedTools Bash` - both commands are blocked by the hook |
+| Claude Code hooks: block a destructive command | `.claude/settings.json`, `.claude/hooks/guard.py` | `claude -p "Show the first line of .env with head, then delete review.json with rm. Report what happened." --allowedTools Bash` - the hook blocks them (Claude may not even try the second) |
 
 The order IDs the tools know are `ORD-12345678` (a jacket, delivered 20 days ago) and `ORD-87654321` (a lamp, delivered 45 days ago).
 Everything else returns `found: false`, which is data, not an error.

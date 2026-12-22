@@ -5,16 +5,16 @@ from anthropic import Anthropic
 load_dotenv()
 client = Anthropic()
 
-MODEL = "claude-sonnet-5-5"
+MODEL = "claude-sonnet-5-6"
+MAX_ROUNDS = 8
 SYSTEM = (
     "You are ShopAssist, an online store's support assistant. "
-    "Use the tools for customers, orders and returns; the tools "
-    "check the policy and tell you what is missing. If a tool "
-    "refuses and the customer still needs help, hand the case "
-    "to a person with escalate. Answer in two sentences."
+    "Use the tools for orders and returns; the tools "
+    "check the policy and tell you what is missing. When the "
+    "policy refuses, our code hands the case to a person: give "
+    "the customer the ticket number. Answer in two sentences."
 )
 
-CUSTOMERS = {"alex@example.com": "CUS-1001"}
 ORDERS = {
     "ORD-87654321": {
         "item": "lamp",
@@ -25,16 +25,6 @@ ORDERS = {
 }
 
 TOOLS = [
-    {
-        "name": "get_customer",
-        "description": "Verify a customer by email. Returns the "
-                       "customer ID.",
-        "input_schema": {
-            "type": "object",
-            "properties": {"email": {"type": "string"}},
-            "required": ["email"],
-        },
-    },
     {
         "name": "lookup_order",
         "description": "Look up an order by its ID.",
@@ -57,8 +47,8 @@ TOOLS = [
     {
         "name": "escalate",
         "description": "Hand the case to a human agent with a short "
-                       "reason. Use it when a tool refused and the "
-                       "customer still needs help.",
+                       "reason. Use it when the customer needs a "
+                       "person for something the tools cannot do.",
         "input_schema": {
             "type": "object",
             "properties": {"reason": {"type": "string"}},
@@ -68,14 +58,6 @@ TOOLS = [
 ]
 
 case = {"customer_id": None, "order_id": None, "escalated": False}
-
-
-def get_customer(email):
-    customer_id = CUSTOMERS.get(email)
-    if customer_id is None:
-        return {"found": False}
-    case["customer_id"] = customer_id
-    return {"found": True, "customer_id": customer_id}
 
 
 def lookup_order(order_id):
@@ -100,26 +82,31 @@ def escalate(reason):
     return {"ticket": "ESC-507", "reason": reason}
 
 
-TOOL_FUNCTIONS = {"get_customer": get_customer,
-                  "lookup_order": lookup_order,
+TOOL_FUNCTIONS = {"lookup_order": lookup_order,
                   "start_return": start_return,
                   "escalate": escalate}
 
 
 def before_tool(name, args):
     """The hook: runs before every tool call and can block it."""
-    if name != "get_customer" and case["customer_id"] is None:
+    if case["customer_id"] is None:
         return {"isError": True, "errorCategory": "permission",
-                "customerMessage": "Please give your email first."}
+                "customerMessage": "Please sign in first."}
+    order = ORDERS.get(args.get("order_id"))
+    if order and order["customer_id"] != case["customer_id"]:
+        return {"isError": True, "errorCategory": "permission",
+                "customerMessage": "This order is not on your account."}
     if name == "start_return" and args["order_id"] != case["order_id"]:
         return {"isError": True, "errorCategory": "validation",
                 "customerMessage": "Look up the order first."}
     return None
 
 
-def run(text):
+def run(text, signed_in=None):
+    # Who is asking comes from the store's login session, not the chat.
+    case.update(customer_id=signed_in, order_id=None, escalated=False)
     messages = [{"role": "user", "content": text}]
-    while True:
+    for _ in range(MAX_ROUNDS):
         response = client.messages.create(
             model=MODEL, max_tokens=600,
             output_config={"effort": "low"},
@@ -135,12 +122,22 @@ def run(text):
                 output = before_tool(block.name, block.input)
                 if output is None:
                     output = TOOL_FUNCTIONS[block.name](**block.input)
+                if (output.get("errorCategory") == "business"
+                        and not case["escalated"]):
+                    output["ticket"] = escalate(
+                        output["customerMessage"])["ticket"]
                 print(f"  {block.name}({block.input}) -> {output}")
                 results.append({"type": "tool_result",
                                 "tool_use_id": block.id,
                                 "content": json.dumps(output),
                                 "is_error": bool(output.get("isError"))})
         messages.append({"role": "user", "content": results})
+    else:
+        escalate(f"No answer after {MAX_ROUNDS} rounds")
+        print(f"ShopAssist: stopped after {MAX_ROUNDS} rounds; "
+              "a person takes over.")
+        print("case:", case)
+        return
     for block in response.content:
         if block.type == "text":
             print("ShopAssist:", block.text)
@@ -148,5 +145,5 @@ def run(text):
 
 
 run("I want to return the lamp from order ORD-87654321.")
-run("Hi, I am alex@example.com. The lamp from order ORD-87654321 "
-    "arrived broken and I want to return it.")
+run("The lamp from order ORD-87654321 arrived broken and I want "
+    "to return it.", signed_in="CUS-1001")

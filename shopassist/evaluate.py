@@ -4,7 +4,7 @@ from anthropic import Anthropic
 load_dotenv()
 client = Anthropic()
 
-MODEL = "claude-sonnet-5-5"
+MODEL = "claude-sonnet-5-6"
 
 CASES = [
     ("I bought a jacket, delivered 20 days ago. Can I return it?", "YES"),
@@ -25,21 +25,27 @@ PROMPT_V1 = (
 def answer(system, text):
     response = client.messages.create(
         model=MODEL,
-        max_tokens=100,
+        max_tokens=300,
         output_config={"effort": "low"},
         system=system,
         messages=[{"role": "user", "content": text}],
     )
+    if response.stop_reason != "end_turn":
+        raise RuntimeError("Reply not finished: " + response.stop_reason)
+    reply = ""
     for block in response.content:
         if block.type == "text":
-            return block.text
+            reply += block.text
+    return reply
 
 
 def evaluate(name, system):
     score = 0
     for text, expected in CASES:
         reply = answer(system, text)
-        ok = reply.strip().upper().startswith(expected)
+        words = reply.upper().split()
+        first_word = words[0].strip(".,:;!*") if words else ""
+        ok = first_word == expected
         score += ok
         print("PASS" if ok else "FAIL", "|", text[:45], "|", reply[:40])
     print(name, "score:", score, "/", len(CASES))

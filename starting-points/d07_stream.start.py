@@ -5,7 +5,7 @@ from anthropic import Anthropic
 load_dotenv()
 client = Anthropic()
 
-MODEL = "claude-sonnet-5-5"
+MODEL = "claude-sonnet-5-6"
 SYSTEM = (
     "You are ShopAssist, an online store's support assistant. "
     "Returns are accepted within 30 days of delivery."

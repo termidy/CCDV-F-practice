@@ -5,7 +5,7 @@ from anthropic import Anthropic
 load_dotenv()
 client = Anthropic(max_retries=2, timeout=30)
 
-MODEL = "claude-sonnet-5-5"
+MODEL = "claude-sonnet-5-6"
 QUESTION = "Can I return a jacket after twenty days?"
 
 
@@ -21,8 +21,13 @@ def ask(client, extra_body=None):
 
 def attempt(label, client, extra_body=None):
     try:
-        ask(client, extra_body)
-        print(f"{label}: ok")
+        response = ask(client, extra_body)
+        # No error means the API answered, not that the reply is complete:
+        # a reply cut off at max_tokens also comes back with status 200.
+        if response.stop_reason == "end_turn":
+            print(f"{label}: ok")
+        else:
+            print(f"{label}: no error, but stop_reason {response.stop_reason}")
     except anthropic.APIStatusError as e:
         print(f"{label}: {type(e).__name__} {e.status_code}")
         print("   ", e.body["error"]["message"][:66])

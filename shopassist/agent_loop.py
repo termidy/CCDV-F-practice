@@ -5,7 +5,8 @@ from anthropic import Anthropic
 load_dotenv()
 client = Anthropic()
 
-MODEL = "claude-sonnet-5-5"
+MODEL = "claude-sonnet-5-6"
+MAX_TURNS = 10
 SYSTEM = (
     "You are ShopAssist, an online store's support assistant. "
     "Returns are accepted within 30 days of delivery. "
@@ -62,7 +63,7 @@ messages = [{"role": "user", "content":
              "I want to return the jacket from order ORD-12345678."}]
 
 turn = 0
-while True:
+while turn < MAX_TURNS:
     turn += 1
     response = client.messages.create(
         model=MODEL,
@@ -80,11 +81,22 @@ while True:
     for block in response.content:
         if block.type == "tool_use":
             print(f"  run {block.name}({block.input})")
-            output = TOOL_FUNCTIONS[block.name](**block.input)
+            function = TOOL_FUNCTIONS.get(block.name)
+            try:
+                if function is None:
+                    raise ValueError(f"Unknown tool: {block.name}")
+                content = json.dumps(function(**block.input))
+                failed = False
+            except Exception as error:
+                content, failed = f"Tool failed: {error}", True
             results.append({"type": "tool_result",
                             "tool_use_id": block.id,
-                            "content": json.dumps(output)})
+                            "content": content,
+                            "is_error": failed})
     messages.append({"role": "user", "content": results})
+else:
+    raise SystemExit(f"No answer after {MAX_TURNS} turns: "
+                     "the case goes to the support team.")
 
 for block in response.content:
     if block.type == "text":

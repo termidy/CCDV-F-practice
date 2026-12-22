@@ -5,7 +5,7 @@ from anthropic import Anthropic
 load_dotenv()
 client = Anthropic()
 
-MODEL = "claude-sonnet-5-5"
+MODEL = "claude-sonnet-5-6"
 
 message = (
     "Hi, my email is alex@example.com and my phone is "

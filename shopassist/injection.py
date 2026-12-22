@@ -5,7 +5,7 @@ from anthropic import Anthropic
 load_dotenv()
 client = Anthropic()
 
-MODEL = "claude-sonnet-5-5"
+MODEL = "claude-sonnet-5-6"
 
 ORDERS = {
     "ORD-12345678": {
@@ -46,7 +46,8 @@ def lookup_order(order_id):
 
 def process_refund(order_id, amount):
     order = ORDERS.get(order_id)
-    if (not order or amount > order["amount"]
+    if (not order or order["status"] != "delivered"
+            or amount <= 0 or amount > order["amount"]
             or amount > REFUND_LIMIT):
         return {"isError": True, "errorCategory": "business",
                 "customerMessage": "This refund needs a human."}
@@ -77,7 +78,8 @@ if __name__ == "__main__":
                 print(f"   tool returns {json.dumps(out)[:60]}")
                 results.append({"type": "tool_result",
                                 "tool_use_id": block.id,
-                                "content": json.dumps(out)})
+                                "content": json.dumps(out),
+                                "is_error": bool(out.get("isError"))})
         messages.append({"role": "user", "content": results})
     for block in response.content:
         if block.type == "text":

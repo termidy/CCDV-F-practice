@@ -5,7 +5,7 @@ from anthropic import Anthropic
 load_dotenv()
 client = Anthropic()
 
-MODEL = "claude-sonnet-5-5"
+MODEL = "claude-sonnet-5-6"
 
 SCHEMA = {
     "type": "object",
@@ -36,9 +36,15 @@ def extract(email):
                        "customer email.\n\n" + email,
         }],
     )
+    # Read the stop reason before parsing: a refusal or a reply cut
+    # off at max_tokens has no complete JSON to parse.
+    if response.stop_reason != "end_turn":
+        print("stopped early:", response.stop_reason)
+        return None
     for block in response.content:
         if block.type == "text":
             return json.loads(block.text)
+    return None
 
 
 EMAILS = [

@@ -2346,7 +2346,7 @@ _CACHE: Dict[str, float] = {}   # prefix fingerprint -> expiry time
 
 def _cache_minimum(model: str) -> int:
     m = str(model)
-    if re.search(r"-5-5|opus-5|fable", m):
+    if re.search(r"-5-[56]|opus-5|fable", m):
         return 512
     if re.search(r"haiku-4-5|opus-4-6|opus-4-5", m):
         return 4096
@@ -3227,7 +3227,7 @@ def mcp_call(server: Any, name: str, arguments: Dict[str, Any]) -> Any:
 
 
 def claude_code_print(prompt: str, servers: Dict[str, Any], allowed_tools: Sequence[str],
-                      model: str = "claude-sonnet-5-5", max_turns: int = 8) -> Dict[str, Any]:
+                      model: str = "claude-sonnet-5-6", max_turns: int = 8) -> Dict[str, Any]:
     """Play `claude -p "<prompt>" --allowedTools ...` against MCP servers.
 
     Only the allowed tools are offered to Claude, named the way Claude Code names MCP
@@ -3306,7 +3306,7 @@ class _AgentToolResultBlock:
 @dataclass
 class _AssistantMessage:
     content: List[Any]
-    model: str = "claude-sonnet-5-5"
+    model: str = "claude-sonnet-5-6"
 
 
 @dataclass

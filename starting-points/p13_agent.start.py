@@ -5,7 +5,8 @@ from anthropic import Anthropic
 load_dotenv()
 client = Anthropic()
 
-MODEL = "claude-sonnet-5-5"
+MODEL = "claude-sonnet-5-6"
+MAX_ROUNDS = 8
 SYSTEM = (
     "You are ShopAssist, an online store's support assistant. "
     "Answer in two sentences."
@@ -103,7 +104,7 @@ TOOL_FUNCTIONS = {"get_customer": get_customer,
 
 def run(text):
     messages = [{"role": "user", "content": text}]
-    while True:
+    for _ in range(MAX_ROUNDS):
         response = client.messages.create(
             model=MODEL, max_tokens=600,
             output_config={"effort": "low"},
@@ -123,6 +124,12 @@ def run(text):
                                 "content": json.dumps(output),
                                 "is_error": bool(output.get("isError"))})
         messages.append({"role": "user", "content": results})
+    else:
+        escalate(f"No answer after {MAX_ROUNDS} rounds")
+        print(f"ShopAssist: stopped after {MAX_ROUNDS} rounds; "
+              "a person takes over.")
+        print("case:", case)
+        return
     for block in response.content:
         if block.type == "text":
             print("ShopAssist:", block.text)

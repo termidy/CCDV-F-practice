@@ -5,7 +5,7 @@ from anthropic import Anthropic
 load_dotenv()
 client = Anthropic()
 
-MODEL = "claude-sonnet-5-5"
+MODEL = "claude-sonnet-5-6"
 SYSTEM = (
     "You are ShopAssist, an online store's support assistant. "
     "Use the tools to look up orders and to start returns. "
@@ -61,6 +61,8 @@ def lookup_order(order_id):
 
 def start_return(order_id):
     order = ORDERS.get(order_id)
+    if order is None:
+        return {"found": False, "message": "No order with this ID."}
     if order["delivered_days_ago"] > 30:
         return {
             "isError": True,

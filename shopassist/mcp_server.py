@@ -40,6 +40,8 @@ def start_return(order_id: str) -> dict:
     window. Returns the return label number."""
     log("start_return", order_id)
     order = ORDERS.get(order_id)
+    if order is None:
+        return {"found": False, "message": "No order with this ID."}
     if order["delivered_days_ago"] > 30:
         return {
             "isError": True,

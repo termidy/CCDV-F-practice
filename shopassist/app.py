@@ -8,7 +8,7 @@ load_dotenv()
 client = Anthropic()
 app = FastAPI()
 
-MODEL = "claude-sonnet-5-5"
+MODEL = "claude-sonnet-5-6"
 SYSTEM = (
     "You are ShopAssist, an online store's support assistant. "
     "Returns are accepted within 30 days of delivery. "
@@ -31,9 +31,15 @@ def chat(body: ChatIn):
         system=SYSTEM,
         messages=history,
     )
+    if response.stop_reason != "end_turn":
+        history.pop()
+        reply = ("Sorry, the reply was not finished ("
+                 + response.stop_reason + "). Please try again.")
+        return {"reply": reply, "input_tokens": response.usage.input_tokens}
+    reply = ""
     for block in response.content:
         if block.type == "text":
-            reply = block.text
+            reply += block.text
     history.append({"role": "assistant", "content": reply})
     return {"reply": reply, "input_tokens": response.usage.input_tokens}
 

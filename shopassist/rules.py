@@ -4,7 +4,7 @@ from anthropic import Anthropic
 load_dotenv()
 client = Anthropic()
 
-MODEL = "claude-sonnet-5-5"
+MODEL = "claude-sonnet-5-6"
 SYSTEM = (
     "You are ShopAssist, an online store's support assistant. "
     "Help only with orders, returns and refunds. "
@@ -13,6 +13,8 @@ SYSTEM = (
     "Answer in one or two sentences."
 )
 verified = False
+# Still a simplification: a short list of words, not a real classifier.
+REFUND_WORDS = ["refund", "money back", "reimburse", "pay me back", "chargeback"]
 
 
 def ask(messages):
@@ -23,9 +25,12 @@ def ask(messages):
         system=SYSTEM,
         messages=messages,
     )
+    if response.stop_reason != "end_turn":
+        raise RuntimeError("Reply not finished: " + response.stop_reason)
+    reply = ""
     for block in response.content:
         if block.type == "text":
-            reply = block.text
+            reply += block.text
     print(reply)
     return reply
 
@@ -34,7 +39,8 @@ history = []
 
 
 def say(text):
-    if "refund" in text.lower() and not verified:
+    asks_refund = any(word in text.lower() for word in REFUND_WORDS)
+    if asks_refund and not verified:
         print("Please confirm the email of your order first.")
         return
     history.append({"role": "user", "content": text})

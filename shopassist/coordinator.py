@@ -5,7 +5,8 @@ from anthropic import Anthropic
 load_dotenv()
 client = Anthropic()
 
-MODEL = "claude-sonnet-5-5"
+MODEL = "claude-sonnet-5-6"
+MAX_ROUNDS = 8
 FUNCTIONS = {}
 
 
@@ -22,8 +23,9 @@ def make_tool(name, description, fields):
 
 
 def run_agent(name, system, tools, task):
+    allowed = {tool["name"] for tool in tools}
     messages = [{"role": "user", "content": task}]
-    while True:
+    for _ in range(MAX_ROUNDS):
         response = client.messages.create(
             model=MODEL, max_tokens=600,
             output_config={"effort": "low"},
@@ -35,12 +37,17 @@ def run_agent(name, system, tools, task):
         results = []
         for block in response.content:
             if block.type == "tool_use":
-                output = FUNCTIONS[block.name](**block.input)
+                if block.name in allowed:
+                    output = FUNCTIONS[block.name](**block.input)
+                else:
+                    output = {"error": f"{name} may not call {block.name}"}
                 print(f"  [{name}] {block.name}({block.input})")
                 results.append({"type": "tool_result",
                                 "tool_use_id": block.id,
                                 "content": json.dumps(output)})
         messages.append({"role": "user", "content": results})
+    else:
+        return f"[{name}] stopped: no answer after {MAX_ROUNDS} rounds"
     for block in response.content:
         if block.type == "text":
             return block.text
