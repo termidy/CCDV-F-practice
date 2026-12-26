@@ -51,6 +51,11 @@ plate; the videos show the earlier version.
 - `.claude/settings.json`: the guard hook has `"onFailure": "block"` (Claude Code 2.1.295+), so a crashed guard blocks the
   command.
 
+## Changes on 26 Dec 2026
+
+- `labs/`: the "Where to see it in the lecture" lines quote the current videos. When a lab covers two videos, the line also
+  names the video. The code of the labs is the same.
+
 ## The lessons
 
 In the order of the course.
