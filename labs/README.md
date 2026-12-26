@@ -35,9 +35,11 @@ In course order. Each lab mirrors a script in [`shopassist/`](../shopassist/) or
 | Lab | Practises | Script |
 | --- | --- | --- |
 | `lab_request_anatomy` | The request as a JSON body, a log record from the response, a cut reply raised as an error | `first_request.py` |
+| `lab_raw_request` | The request as plain HTTP: address, headers, body; the text found by its type; the cost from two token counts | the lectures "REST APIs" and "Reading the Reply" |
 | `lab_sessions` | The stateless API; one history per customer session; sessions that never mix | `conversation.py` |
 | `lab_chat_contract` | A chat server's JSON contract: session ids, one history per tab, 422 for a bad request | `app.py` |
 | `lab_access_gate` | A versioned prompt config; authorization in code, checked against the stored order | `rules.py` |
+| `lab_trust_the_check` | A check that is wrong and its repair; a model grader compared with a person's marks | the first lecture on evals |
 | `lab_regression_gate` | A defensive verdict parser, results per case, a gate that blocks any case that gets worse | `evaluate.py` |
 | `lab_error_replies` | Errors caught by name: an alert for the developers, a polite text for the customer, one wide net last | the lecture "When a Request Fails" |
 | `lab_vision_label` | An image block: base64, a media type from the file's bytes, the token cost of a picture | `vision.py` |
