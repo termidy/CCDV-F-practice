@@ -30,7 +30,7 @@ Agent SDK play the agent offline, and run your hooks for real.
 
 ## The labs
 
-In course order. Each lab mirrors a script in [`shopassist/`](../shopassist/).
+In course order. Each lab mirrors a script in [`shopassist/`](../shopassist/) or the example of its lecture.
 
 | Lab | Practises | Script |
 | --- | --- | --- |
@@ -39,6 +39,7 @@ In course order. Each lab mirrors a script in [`shopassist/`](../shopassist/).
 | `lab_chat_contract` | A chat server's JSON contract: session ids, one history per tab, 422 for a bad request | `app.py` |
 | `lab_access_gate` | A versioned prompt config; authorization in code, checked against the stored order | `rules.py` |
 | `lab_regression_gate` | A defensive verdict parser, results per case, a gate that blocks any case that gets worse | `evaluate.py` |
+| `lab_error_replies` | Errors caught by name: an alert for the developers, a polite text for the customer, one wide net last | the lecture "When a Request Fails" |
 | `lab_vision_label` | An image block: base64, a media type from the file's bytes, the token cost of a picture | `vision.py` |
 | `lab_streaming` | `messages.stream()`: the reply as it is written, time to first token, the same final message | `stream.py` |
 | `lab_tool_dispatch` | A strict tool contract, a dispatcher that never raises, results matched by id | `tool_call.py` |
