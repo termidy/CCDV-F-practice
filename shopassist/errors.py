@@ -1,3 +1,4 @@
+import logging
 import anthropic
 from dotenv import load_dotenv
 from anthropic import Anthropic
@@ -36,12 +37,10 @@ def attempt(label, client, extra_body=None):
 
 
 attempt("good request", client)
+attempt("wrong key", Anthropic(api_key="sk-ant-wrong-key"))
 
-bad_key = Anthropic(api_key="sk-ant-wrong-key")
-attempt("wrong key", bad_key)
+attempt("old setting", client, extra_body={"temperature": 0.2})
 
-attempt("old parameter", client,
-        extra_body={"temperature": 0.2})
-
-slow = client.with_options(timeout=0.05, max_retries=0)
-attempt("timeout 50 ms", slow)
+logging.basicConfig(format="%(asctime)s  %(message)s", datefmt="%H:%M:%S")
+logging.getLogger("anthropic").setLevel(logging.INFO)
+attempt("too slow", client.with_options(timeout=0.05))

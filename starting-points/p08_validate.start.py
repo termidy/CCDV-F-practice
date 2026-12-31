@@ -1,4 +1,5 @@
 import json
+import re
 from dotenv import load_dotenv
 from anthropic import Anthropic
 
@@ -10,7 +11,10 @@ MODEL = "claude-sonnet-5-6"
 SCHEMA = {
     "type": "object",
     "properties": {
-        "order_id": {"type": "string"},
+        "order_id": {
+            "type": ["string", "null"],
+            "description": "null if there is no order number",
+        },
         "item": {"type": "string"},
         "reason": {
             "type": "string",
@@ -22,7 +26,7 @@ SCHEMA = {
 }
 
 
-def extract(email):
+def ask_claude(messages):
     response = client.messages.create(
         model=MODEL,
         max_tokens=300,
@@ -30,21 +34,18 @@ def extract(email):
             "effort": "low",
             "format": {"type": "json_schema", "schema": SCHEMA},
         },
-        messages=[{
-            "role": "user",
-            "content": "Extract the return request from this "
-                       "customer email.\n\n" + email,
-        }],
+        messages=messages,
     )
-    # Read the stop reason before parsing: a refusal or a reply cut
-    # off at max_tokens has no complete JSON to parse.
-    if response.stop_reason != "end_turn":
-        print("stopped early:", response.stop_reason)
-        return None
     for block in response.content:
         if block.type == "text":
-            return json.loads(block.text)
-    return None
+            return block.text
+
+
+def extract(email):
+    prompt = ("Extract the return request from this "
+              "customer email.\n\n" + email)
+    messages = [{"role": "user", "content": prompt}]
+    return json.loads(ask_claude(messages))
 
 
 EMAILS = [
@@ -52,8 +53,11 @@ EMAILS = [
     "ORD-12345678. It arrived last week but it is too small. Alex",
     "Hello, the shoes I got are damaged. Please tell me how "
     "to send them back. Thanks, Sam",
+    "The headphones from order ORD-7788 stopped working after "
+    "two days. I want a return. Kim",
 ]
 
-for email in EMAILS:
-    data = extract(email)
-    print(data)
+if __name__ == "__main__":
+    for email in EMAILS:
+        data = extract(email)
+        print(data)

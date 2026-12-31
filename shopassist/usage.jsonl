@@ -1,0 +1,6 @@
+{"chat": "C-1042", "model": "claude-sonnet-5-6", "input": 2400, "output": 150}
+{"chat": "C-1042", "model": "claude-sonnet-5-6", "input": 2600, "output": 180}
+{"chat": "C-1042", "model": "claude-sonnet-5-6", "input": 2900, "output": 240}
+{"chat": "C-1042", "model": "claude-sonnet-5-6", "input": 3100, "output": 160}
+{"chat": "C-1042", "model": "claude-sonnet-5-6", "input": 3400, "output": 260}
+{"chat": "C-1042", "model": "claude-sonnet-5-6", "input": 3600, "output": 210}

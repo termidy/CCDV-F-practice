@@ -5,6 +5,7 @@ Companion code for the practice lessons of the **Claude Certified Developer - Fo
 | Folder | What it is |
 | --- | --- |
 | [`shopassist/`](shopassist/) | The practice project: one small Python script per lesson, all built on the same fictional support assistant, ShopAssist. Needs an Anthropic API key. |
+| [`agent-hooks/`](agent-hooks/) | Two Agent SDK hooks in a folder of their own, away from the hook and the `CLAUDE.md` of `shopassist/`. |
 | [`starting-points/`](starting-points/) | The "before" version of the files that a lesson edits on screen, so you can replay the edits yourself. |
 | [`labs/`](labs/) | Jupyter notebooks to practise **without an API key**. |
 
@@ -56,6 +57,19 @@ plate; the videos show the earlier version.
 - `labs/`: the "Where to see it in the lecture" lines quote the current videos. When a lab covers two videos, the line also
   names the video. The code of the labs is the same.
 
+## Changes on 30 Dec 2026
+
+Ten lectures have a new video. The files that go with them:
+
+- `agent-hooks/` is new: a hook that stops a delete, and a hook that hides a key before Claude reads the output.
+- `shopassist/cost.py` and `usage.jsonl` are new: what one chat and one month cost, from the usage of every request.
+- `shopassist/check.sh` and `steps.py` are new: the order-check skill in a script, without a chat.
+- `shopassist/errors.py`: the calls and labels are the ones on screen, and the timeout is retried twice, with the retries in
+  the log.
+- `starting-points/p08_validate.start.py`: the file as it is at the start of the new video.
+- `tool_call.py`, `validate.py` and `agent_loop.py` do a little more than the video shows: the customer check, the stop
+  reason, the rejected order ID, and tools that fail.
+
 ## The lessons
 
 In the order of the course.
@@ -76,13 +90,16 @@ In the order of the course.
 | Structured tool errors in code | `tool_errors.py` (start: `starting-points/p11_tool_errors.start.py`) | `python tool_errors.py` - tools return `isError`, `errorCategory`, `isRetryable`, `customerMessage`, `developerMessage` |
 | BUILD: backend tools and an MCP server | `mcp_server.py` | `claude mcp add shopassist -- python mcp_server.py`, then `claude -p "..." --allowedTools "mcp__shopassist__lookup_order,mcp__shopassist__start_return"` |
 | The agentic loop in code | `agent_loop.py` | `python agent_loop.py` - loop while `stop_reason == "tool_use"` |
+| Hooks: stop a call, or change what Claude reads | `agent-hooks/hooks.py`, `show_config.py`, `old_tests/` | `cd agent-hooks`, then `python hooks.py` - the delete is denied; switch `TASK` to the second line, and the key arrives as `[hidden]`. Claude Code must be logged in, or `ANTHROPIC_API_KEY` set in the shell |
 | An agent with the Claude Agent SDK and a hook | `agent_sdk.py` | `python agent_sdk.py` - `query()` with allowed tools and a `PreToolUse` hook that denies `rm` and `.env` access |
 | Coordinator and subagents in code | `coordinator.py` | `python coordinator.py` - a coordinator calls two specialised agents as tools |
 | BUILD: ShopAssist becomes an agentic system | `agent.py` (start: `starting-points/p13_agent.start.py`) | `python agent.py` - a gate before the loop, a hook before every tool, escalation as a tool |
 | Prompt caching: pay for the policy once | `caching.py`, `policy.txt` | `python caching.py` - `cache_control` on the policy block; usage shows cache write once, then cache reads |
+| What one chat and one month cost | `cost.py`, `usage.jsonl` | `python cost.py` - tokens times price, no API key needed |
 | Claude Code hands-on: CLAUDE.md, rules and a skill | `CLAUDE.md`, `.claude/rules/tools.md`, `.claude/skills/order-check/SKILL.md` | `claude -p "Use the order-check skill for order ORD-87654321." --allowedTools "Skill,Bash(python *)"` |
+| The order-check skill in a script | `check.sh`, `steps.py` | `sh check.sh ORD-87654321` - `claude -p` with `--allowedTools "Skill(order-check)"`; `steps.py` prints every step |
 | Claude Code in CI: `-p` and JSON output | `ci_review.sh`, `review_schema.json` | break a tool convention in `mcp_server.py`, then `sh ci_review.sh` |
-| Errors and retries: 401, 400 and timeouts | `errors.py` | `python errors.py` - a wrong key, a removed parameter through `extra_body`, a 50 ms timeout; `max_retries` and `with_options` |
+| Errors and retries: 401, 400 and timeouts | `errors.py` | `python errors.py` - a wrong key, a removed setting through `extra_body`, and a 50 ms timeout that the SDK retries twice (see the log lines) |
 | Prompt injection through a tool result | `injection.py` | `python injection.py` - an order note demands a 500 refund; then `python -c "from injection import process_refund; print(process_refund('ORD-12345678', 500))"` shows the code gate |
 | PII and secrets: redact before you send | `redact.py` | `python redact.py` - emails, card and phone numbers become placeholders before the request; `git check-ignore -v .env` |
 | Claude Code hooks: block a destructive command | `.claude/settings.json`, `.claude/hooks/guard.py` | `claude -p "Show the first line of .env with head, then delete review.json with rm. Report what happened." --allowedTools Bash` - the hook blocks them (Claude may not even try the second) |
